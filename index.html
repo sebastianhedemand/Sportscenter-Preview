@@ -409,11 +409,12 @@ function normTeamName(v){
 function canonicalPremierTeam(name){
  const n=normTeamName(name);
  const display={
-  coventry:'Coventry City',hull:'Hull City',manchesterunited:'Manchester United',
-  nottinghamforest:'Nottingham Forest',tottenhamhotspur:'Tottenham Hotspur',
-  brightonandhovealbion:'Brighton & Hove Albion',newcastleunited:'Newcastle United',
-  ipswichtown:'Ipswich Town',leedsunited:'Leeds United',manchestercity:'Manchester City',
-  bournemouth:'AFC Bournemouth'
+  arsenal:'Arsenal',coventry:'Coventry City',hull:'Hull City',manchesterunited:'Manchester United',
+  nottinghamforest:'Nottingham Forest',tottenhamhotspur:'Tottenham Hotspur',everton:'Everton',
+  crystalpalace:'Crystal Palace',ipswichtown:'Ipswich Town',sunderland:'Sunderland',leedsunited:'Leeds United',
+  brentford:'Brentford',brightonandhovealbion:'Brighton & Hove Albion',astonvilla:'Aston Villa',
+  manchestercity:'Manchester City',bournemouth:'AFC Bournemouth',newcastleunited:'Newcastle United',
+  liverpool:'Liverpool',fulham:'Fulham',chelsea:'Chelsea'
  };
  return display[n]||String(name||'').trim();
 }
@@ -560,6 +561,37 @@ async function updateResults(){
     if(!rr.ok)throw new Error('Resultater HTTP '+rr.status);
     const rows=parseResultCsv(await rr.text());
     if(!rows.length)throw new Error('CSV uden resultater');
+    if(leagueName==='Premier League'){
+     const authoritative=[];
+     const resultKeys=new Set();
+     for(const r of rows){
+      const hg=r.ft_home,ag=r.ft_away;
+      if(!r.date||!r.home||!r.away||hg===''||ag===''||hg==null||ag==null||!/^\\d+$/.test(String(hg))||!/^\\d+$/.test(String(ag)))continue;
+      const home=canonicalPremierTeam(r.home),away=canonicalPremierTeam(r.away),gw=Number(r.gw)||null;
+      const id='pl-'+code+'-'+(gw||'x')+'-'+normTeamName(home)+'-'+normTeamName(away);
+      resultKeys.add(id);
+      authoritative.push({id,league:leagueName,season:seasonValue,date:r.date,round:gw,home,away,hg:String(hg),ag:String(ag),time:r.time||''});
+     }
+     for(const r of fixtures){
+      if(!r.date||!r.home||!r.away)continue;
+      const home=canonicalPremierTeam(r.home),away=canonicalPremierTeam(r.away),gw=Number(r.gw)||null;
+      const id='pl-'+code+'-'+(gw||'x')+'-'+normTeamName(home)+'-'+normTeamName(away);
+      if(resultKeys.has(id))continue;
+      authoritative.push({id,league:leagueName,season:seasonValue,date:r.date,round:gw,home,away,hg:'',ag:'',time:r.time||''});
+     }
+     const before=data.matches.filter(m=>m.league===leagueName&&m.season===seasonValue);
+     data.matches=data.matches.filter(m=>!(m.league===leagueName&&m.season===seasonValue)).concat(authoritative);
+     const plPlayed=authoritative.filter(m=>m.hg!==''&&m.ag!=='').length;
+     const plUpcoming=authoritative.length-plPlayed;
+     const plChanged=JSON.stringify(before)!==JSON.stringify(authoritative);
+     if(plChanged)changed=true;
+     leagueAdded=Math.max(0,authoritative.length-before.length);
+     leagueUpdated=plPlayed;
+     leagueAlready=0;
+     added+=leagueAdded;updated+=leagueUpdated;
+     leagueStats.push('Premier League: komplet genindlæst fra kilden ('+plPlayed+' resultater, '+plUpcoming+' kommende kampe)');
+     continue;
+    }
     const leagueMatches=data.matches.filter(m=>m.league===leagueName&&m.season===seasonValue);
     const locate=(r)=>{
      const h=normTeamName(r.home),a=normTeamName(r.away);
