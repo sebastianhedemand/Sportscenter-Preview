@@ -512,16 +512,17 @@ async function updateResults(){
  if(!code){if(status)status.textContent='Kunne ikke genkende sæsonen. Brug fx 2026/27.';if(btn)btn.disabled=false;window.fcResultsUpdating=false;return;}
  try{
   for(const [leagueName,folder] of Object.entries(resultSources)){
-   const base=`https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/${folder}/`;
+   const base=`https://cdn.jsdelivr.net/gh/oladeeayo/open-matchday@master/data/${folder}/`;
    try{
     let fixtures=[];
-    if(leagueName==='Bundesliga'||leagueName==='League Two'){
+    if(true){
      const fr=await fetch(base+'fixtures_'+code+'.csv',{cache:'no-store'});
      if(!fr.ok)throw new Error('Kampprogram HTTP '+fr.status);
      fixtures=parseResultCsv(await fr.text());
      if(!fixtures.length)throw new Error('CSV uden kampprogram');
     }
-    const rr=await fetch(base+'results_'+code+'.csv',{cache:'no-store'});
+    let rr=await fetch(base+'results_'+code+'.csv',{cache:'no-store'});
+    if(!rr.ok){const fallback=`https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/${folder}/results_${code}.csv`;rr=await fetch(fallback,{cache:'no-store'});}
     if(!rr.ok)throw new Error('Resultater HTTP '+rr.status);
     const rows=parseResultCsv(await rr.text());
     if(!rows.length)throw new Error('CSV uden resultater');
@@ -535,12 +536,12 @@ async function updateResults(){
      return null;
     };
     let leagueAdded=0,leagueUpdated=0,leagueAlready=0,leagueUnmatched=0;
-    if(leagueName==='Bundesliga'||leagueName==='League Two'){
+    if(true){
      for(const r of fixtures){
       if(!r.date||!r.home||!r.away)continue;
       let m=locate(r);
       if(!m){
-       m={id:(leagueName==='League Two'?'eng4-':'bl-')+code+'-'+String(r.gw||'x')+'-'+normTeamName(r.home)+'-'+normTeamName(r.away),league:leagueName,season:seasonValue,date:r.date,round:Number(r.gw)||null,home:r.home,away:r.away,hg:'',ag:'',time:r.time||''};
+       m={id:(leagueName==='League Two'?'eng4-':leagueName==='Bundesliga'?'bl-':'src-')+code+'-'+String(r.gw||'x')+'-'+normTeamName(r.home)+'-'+normTeamName(r.away),league:leagueName,season:seasonValue,date:r.date,round:Number(r.gw)||null,home:r.home,away:r.away,hg:'',ag:'',time:r.time||''};
        data.matches.push(m);leagueMatches.push(m);leagueAdded++;
       }else{
        if(m.date!==r.date){m.date=r.date;changed=true;}
