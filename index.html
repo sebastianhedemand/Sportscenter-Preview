@@ -585,10 +585,7 @@ async function updateResults(){
      const plUpcoming=authoritative.length-plPlayed;
      const plChanged=JSON.stringify(before)!==JSON.stringify(authoritative);
      if(plChanged)changed=true;
-     leagueAdded=Math.max(0,authoritative.length-before.length);
-     leagueUpdated=plPlayed;
-     leagueAlready=0;
-     added+=leagueAdded;updated+=leagueUpdated;
+          added+=leagueAdded;updated+=leagueUpdated;
      leagueStats.push('Premier League: komplet genindlæst fra kilden ('+plPlayed+' resultater, '+plUpcoming+' kommende kampe)');
      continue;
     }
