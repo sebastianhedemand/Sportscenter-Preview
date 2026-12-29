@@ -116,7 +116,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #9c8cff;outline-offset:3p
 <header><h1>Sportscenter</h1><p>Fodbold &amp; håndbold · Værdi Finder · analyser · statistik · odds</p></header>
 <main>
 <div class="tabs" id="tabs"><button data-tab="oversigt" class="active">Oversigt</button><button data-tab="kampe">Kampe & resultater</button><button data-tab="hold">Holddata</button><button data-tab="vaerdi">Værdi Finder</button><button data-tab="top10">Top 10 værdi</button><button data-tab="daily">Dagens odds</button><button data-tab="tiphistorik">Tiphistorik</button><button data-tab="performance">Performance Center</button><button data-tab="backup">Backup</button></div>
-<div class="row" style="margin:0 0 12px;align-items:center"><button class="btn primary" id="updateResults">🔄 Opdatér kampe og resultater</button><span id="resultsUpdateStatus" class="small" role="status">Automatisk opdatering ved åbning og derefter hvert 15. minut, mens siden er åben. Manuelle resultater bevares.</span></div>
+<div class="row" style="margin:0 0 12px;align-items:center"><button class="btn primary" id="updateResults">🔄 Opdatér kampe og resultater</button><span id="resultsUpdateStatus" class="small" role="status">Automatisk opdatering ved åbning og derefter hvert 5. minut, mens siden er åben. Manuelle resultater bevares.</span></div>
 <div class="row" style="margin-bottom:12px"><div class="field" style="min-width:160px"><label for="sport">Vælg sport</label><select id="sport"><option value="football">⚽ Fodbold</option><option value="handball">🤾 Håndbold</option></select></div><div class="field" style="min-width:220px;flex:1"><label for="league">Vælg liga</label><select id="league"></select></div><div class="field" style="min-width:140px"><label for="season">Sæson</label><input id="season" value="2026/27"></div></div><div id="app"></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -747,7 +747,7 @@ initSync();
 
 // Automatisk dataopdatering: første hentning kort efter åbning og derefter hvert 15. minut.
 // Pauser, mens fanen er skjult, og indhenter ved tilbagekomst, hvis intervallet er overskredet.
-const FC_AUTO_UPDATE_INTERVAL=15*60*1000;
+const FC_AUTO_UPDATE_INTERVAL=5*60*1000;
 setTimeout(()=>{if(!document.hidden)updateResults()},1800);
 setInterval(()=>{if(!document.hidden)updateResults()},FC_AUTO_UPDATE_INTERVAL);
 document.addEventListener('visibilitychange',()=>{
