@@ -397,10 +397,42 @@ function normTeamName(v){
  let n=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]/g,'');
  const aliases={
   'birminghamcity':'birmingham','blackburnrovers':'blackburn','boltonwanderers':'bolton','cardiffcity':'cardiff','charltonathletic':'charlton','derbycounty':'derby','lincolncity':'lincoln','norwichcity':'norwich','portsmouthfc':'portsmouth','prestonnorthend':'preston','queensparkrangers':'qpr','sheffieldunited':'sheffieldutd','swanseacity':'swansea','westbromwichalbion':'westbrom','westhamunited':'westham','wolverhamptonwanderers':'wolves','afcbournemouth':'bournemouth',
-  '1fccologne':'cologne','1fckoln':'cologne','fcunionberlin':'unionberlin','1fcunionberlin':'unionberlin','1fsvmainz05':'mainz','1fswmainz05':'mainz','1fswmainz':'mainz','bayer04leverkusen':'leverkusen','borussiamonchengladbach':'monchengladbach','borussiamgladbach':'monchengladbach','fcbayernmunchen':'bayernmunich','fcbayernmunich':'bayernmunich','fcaugsburg':'augsburg','fcschalke04':'schalke04','sv07elversberg':'elversberg','svelversberg':'elversberg','svwerderbremen':'werderbremen','sportclubfreiburg':'freiburg','scfreiburg':'freiburg','tsghoffenheim':'hoffenheim','vfb stuttgart':'stuttgart','hamburgersv':'hamburg','rbleipzig':'leipzig','borussiadortmund':'dortmund','eintrachtfrankfurt':'frankfurt','atleticomadrid':'atleticodemadrid','celta':'celtavigo','levanteud':'levante','milan':'acmilan','internazionale':'intermilan'
+  '1fccologne':'cologne','1fckoln':'cologne','fcunionberlin':'unionberlin','1fcunionberlin':'unionberlin','1fsvmainz05':'mainz','1fswmainz05':'mainz','1fswmainz':'mainz','bayer04leverkusen':'leverkusen','borussiamonchengladbach':'monchengladbach','borussiamgladbach':'monchengladbach','fcbayernmunchen':'bayernmunich','fcbayernmunich':'bayernmunich','fcaugsburg':'augsburg','fcschalke04':'schalke04','sv07elversberg':'elversberg','svelversberg':'elversberg','svwerderbremen':'werderbremen','sportclubfreiburg':'freiburg','scfreiburg':'freiburg','tsghoffenheim':'hoffenheim','vfb stuttgart':'stuttgart','hamburgersv':'hamburg','rbleipzig':'leipzig','borussiadortmund':'dortmund','eintrachtfrankfurt':'frankfurt','atleticomadrid':'atleticodemadrid','celta':'celtavigo','levanteud':'levante','milan':'acmilan','internazionale':'intermilan',
+  'coventrycity':'coventry','hullcity':'hull','manutd':'manchesterunited','manchesterutd':'manchesterunited',
+  'nottmforest':'nottinghamforest','nottinghamforestfc':'nottinghamforest','spurs':'tottenhamhotspur',
+  'brighton':'brightonandhovealbion','newcastle':'newcastleunited','ipswich':'ipswichtown','leeds':'leedsunited',
+  'mancity':'manchestercity','bournemouth':'bournemouth','afcbournemouth':'bournemouth'
  };
  return aliases[n]||n;
 }
+
+function canonicalPremierTeam(name){
+ const n=normTeamName(name);
+ const display={
+  coventry:'Coventry City',hull:'Hull City',manchesterunited:'Manchester United',
+  nottinghamforest:'Nottingham Forest',tottenhamhotspur:'Tottenham Hotspur',
+  brightonandhovealbion:'Brighton & Hove Albion',newcastleunited:'Newcastle United',
+  ipswichtown:'Ipswich Town',leedsunited:'Leeds United',manchestercity:'Manchester City',
+  bournemouth:'AFC Bournemouth'
+ };
+ return display[n]||String(name||'').trim();
+}
+function repairPremierLeagueDuplicates(seasonValue){
+ const seen=new Map(),kept=[],before=data.matches.length;
+ for(const m of data.matches){
+  if(m.league!=='Premier League'||m.season!==seasonValue){kept.push(m);continue;}
+  m.home=canonicalPremierTeam(m.home);m.away=canonicalPremierTeam(m.away);
+  const key=[m.date||'',Number(m.round)||'',normTeamName(m.home),normTeamName(m.away)].join('|');
+  const prior=seen.get(key);
+  if(!prior){seen.set(key,m);kept.push(m);continue;}
+  if((prior.hg===''||prior.hg==null)&&(m.hg!==''&&m.hg!=null)){prior.hg=m.hg;prior.ag=m.ag;}
+  if(!prior.time&&m.time)prior.time=m.time;
+  if(!prior.round&&m.round)prior.round=m.round;
+ }
+ if(kept.length!==before){data.matches=kept;return true;}
+ return false;
+}
+
 // Verificerede CSV-kilder i den eksisterende kode. Superligaen og 1. Division
 // står i ligavælgeren, men har endnu ingen konfigureret CSV-kilde her.
 const resultSources={
@@ -509,6 +541,7 @@ async function updateResults(){
  if(status)status.textContent='Henter kampprogram og resultater…';
  let updated=0,added=0,already=0,unmatched=0,errors=[],leagueStats=[],changed=false;
  const seasonValue=$('season').value||'2026/27',code=seasonCode(seasonValue);
+ if(league()==='Premier League'&&repairPremierLeagueDuplicates(seasonValue))save();
  if(!code){if(status)status.textContent='Kunne ikke genkende sæsonen. Brug fx 2026/27.';if(btn)btn.disabled=false;window.fcResultsUpdating=false;return;}
  try{
   for(const [leagueName,folder] of Object.entries(resultSources)){
