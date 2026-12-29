@@ -566,7 +566,7 @@ async function updateResults(){
      const resultKeys=new Set();
      for(const r of rows){
       const hg=r.ft_home,ag=r.ft_away;
-      if(!r.date||!r.home||!r.away||hg===''||ag===''||hg==null||ag==null||!/^\\d+$/.test(String(hg))||!/^\\d+$/.test(String(ag)))continue;
+      if(!r.date||!r.home||!r.away||hg===''||ag===''||hg==null||ag==null||!/^\d+$/.test(String(hg))||!/^\d+$/.test(String(ag)))continue;
       const home=canonicalPremierTeam(r.home),away=canonicalPremierTeam(r.away),gw=Number(r.gw)||null;
       const id='pl-'+code+'-'+(gw||'x')+'-'+normTeamName(home)+'-'+normTeamName(away);
       resultKeys.add(id);
