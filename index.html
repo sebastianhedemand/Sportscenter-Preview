@@ -735,9 +735,10 @@ function saveCoupon(){
  const legs=data.couponDraft||[],stake=Number(document.getElementById('couponStake')?.value||1);
  if(legs.length<2){alert('En kupon skal indeholde mindst to kampe.');return}
  if(!Number.isFinite(stake)||stake<=0){alert('Indtast en indsats større end 0.');return}
- addBudgetTransaction('expense',stake,'Kuponindsats · '+legs.length+' kampe','coupon-stake-'+Date.now().toString(36));
- data.coupons.push({id:'coupon-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),stake,legs:legs.map(l=>({...l})),combinedOdds:legs.reduce((v,l)=>v*Number(l.odds),1),status:'pending'});
- data.couponDraft=[];save();tab='tiphistorik';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));render();
+ const couponId='coupon-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+ addBudgetTransaction('expense',stake,'Kuponindsats · '+legs.length+' kampe','coupon-stake-'+couponId);
+ data.coupons.push({id:couponId,createdAt:new Date().toISOString(),stake,legs:legs.map(l=>({...l})),combinedOdds:legs.reduce((v,l)=>v*Number(l.odds),1),status:'pending'});
+ data.couponDraft=[];save();tab='budget';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));render();
 }
 function settleCouponLeg(id,index,status){
  const c=data.coupons.find(x=>x.id===id);if(!c||!c.legs[index]||c.legs[index].status!=='pending'||!['won','lost','void','push'].includes(status))return;
@@ -759,31 +760,64 @@ function tipLedgerBase(){
   const legs=c.legs||[],won=legs.filter(l=>l.status==='won').length,lost=legs.filter(l=>l.status==='lost').length;
   const state=c.status==='pending'?'Afventer':c.status==='won'?'Vundet':c.status==='lost'?'Tabt':'Void';
   const legRows=legs.map((l,i)=>'<tr><td>'+esc(l.home+' – '+l.away)+'</td><td>'+esc(l.market)+'</td><td>'+Number(l.odds).toFixed(2)+'</td><td>'+esc(l.status==='pending'?'Afventer':l.status==='won'?'Vundet':l.status==='lost'?'Tabt':l.status==='push'?'Push':'Void')+'</td><td>'+(l.status==='pending'?['won','lost','void','push'].map(st=>'<button class="btn" style="padding:5px 7px;margin:2px" data-coupon-id="'+esc(c.id)+'" data-leg-index="'+i+'" data-leg-status="'+st+'">'+({won:'Vundet',lost:'Tabt',void:'Void',push:'Push'}[st])+'</button>').join(''):'—')+'</td></tr>').join('');
-  return '<section class="panel"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Kupon · '+new Date(c.createdAt).toLocaleDateString('da-DK')+'</h3><span class="small">'+legs.length+' kampe · '+state+'</span></div><div><b>Odds '+Number(c.combinedOdds||legs.reduce((v,l)=>v*Number(l.odds||1),1)).toFixed(2)+'</b><div class="small">Indsats '+Number(c.stake||1).toFixed(2)+' kr.</div></div></div><div class="scroll"><table><thead><tr><th>Kamp</th><th>Spil</th><th>Odds</th><th>Status</th><th>Afregn kamp</th></tr></thead><tbody>'+legRows+'</tbody></table></div><p class="small">Kuponstatus: <b>'+state+'</b> · '+won+' vundet / '+lost+' tabt</p></section>';
+  return '<section class="panel"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Kupon · '+new Date(c.createdAt).toLocaleDateString('da-DK')+'</h3><span class="small">'+legs.length+' kampe · '+state+'</span></div><div><b>Odds '+Number(c.combinedOdds||legs.reduce((v,l)=>v*Number(l.odds||1),1)).toFixed(2)+'</b><div class="small">Indsats '+Number(c.stake||1).toFixed(2)+' kr.</div></div></div><div class="scroll"><table><thead><tr><th>Kamp</th><th>Spil</th><th>Odds</th><th>Status</th><th>Afregn kamp</th></tr></thead><tbody>'+legRows+'</tbody></table></div><p class="small">Kuponstatus: <b>'+state+'</b> · '+won+' vundet / '+lost+' tabt</p><p><button class="btn" data-delete-coupon="'+esc(c.id)+'">Slet kupon</button></p></section>';
  }).join('');
  const tipRows=tips.map(t=>{
   const p=t.status==='won'?(Number(t.stake)||1)*(Number(t.odds)-1):t.status==='lost'?-(Number(t.stake)||1):0;
   const actions=t.status==='pending'?['won','lost','void','push'].map(st=>'<button class="btn" style="padding:5px 7px;margin:2px" data-tip-id="'+esc(t.id)+'" data-settle="'+st+'">'+({won:'Vundet',lost:'Tabt',void:'Void',push:'Push'}[st])+'</button>').join(''):esc(({won:'Vundet',lost:'Tabt',void:'Void',push:'Push'}[t.status]||'Afventer'));
-  return '<tr><td>'+esc(t.home+' – '+t.away)+'</td><td>'+esc(t.league||'')+'</td><td>'+esc(t.market||'')+'</td><td>'+Number(t.odds||0).toFixed(2)+'</td><td>'+actions+'</td><td>'+(t.status==='pending'?'Afventer':(p>=0?'+':'')+p.toFixed(2)+' kr.')+'</td></tr>';
+  return '<tr><td>'+esc(t.home+' – '+t.away)+'</td><td>'+esc(t.league||'')+'</td><td>'+esc(t.market||'')+'</td><td>'+Number(t.odds||0).toFixed(2)+'</td><td>'+actions+'</td><td>'+(t.status==='pending'?'Afventer':(p>=0?'+':'')+p.toFixed(2)+' kr.')+'</td><td><button class="btn" data-delete-tip="'+esc(t.id)+'">Slet</button></td></tr>';
  }).join('');
- return '<section class="panel"><h2>Tipshistorik · samlet oversigt</h2><p class="small">Her vises alle enkeltstående tips og alle gemte kuponer på tværs af ligaer og sæsoner. Kuponer er samlet, men hver kamp kan stadig afregnes separat.</p><div class="grid"><div class="stat"><strong>'+tips.length+'</strong><span>Enkeltstående tips</span></div><div class="stat"><strong>'+coupons.length+'</strong><span>Gemte kuponer</span></div><div class="stat"><strong>'+wins+' / '+losses+'</strong><span>Vundne / tabte enkelt-tips</span></div><div class="stat"><strong>'+couponWins+' / '+couponLosses+'</strong><span>Vundne / tabte kuponer</span></div><div class="stat"><strong>'+(profit>=0?'+':'')+profit.toFixed(2)+'</strong><span>Netto enkelt-tips · kr.</span></div></div></section><section class="panel"><div class="row" style="justify-content:space-between"><h2>Kuponer</h2><button class="btn" data-tab="kupon">Opret ny kupon</button></div>'+(couponRows||'<div class="empty">Ingen gemte kuponer endnu. Byg en kupon med mindst to kampe.</div>')+'</section><section class="panel"><h2>Enkeltstående tips</h2>'+(tipRows?'<div class="scroll"><table><thead><tr><th>Kamp</th><th>Liga</th><th>Spil</th><th>Odds</th><th>Afregning</th><th>Resultat</th></tr></thead><tbody>'+tipRows+'</tbody></table></div>':'<div class="empty">Ingen enkeltstående tips registreret endnu.</div>')+'</section>';
+ return '<section class="panel"><h2>Tipshistorik · samlet oversigt</h2><p class="small">Her vises alle enkeltstående tips og alle gemte kuponer på tværs af ligaer og sæsoner. Kuponer er samlet, men hver kamp kan stadig afregnes separat.</p><div class="grid"><div class="stat"><strong>'+tips.length+'</strong><span>Enkeltstående tips</span></div><div class="stat"><strong>'+coupons.length+'</strong><span>Gemte kuponer</span></div><div class="stat"><strong>'+wins+' / '+losses+'</strong><span>Vundne / tabte enkelt-tips</span></div><div class="stat"><strong>'+couponWins+' / '+couponLosses+'</strong><span>Vundne / tabte kuponer</span></div><div class="stat"><strong>'+(profit>=0?'+':'')+profit.toFixed(2)+'</strong><span>Netto enkelt-tips · kr.</span></div></div></section><section class="panel"><div class="row" style="justify-content:space-between"><h2>Kuponer</h2><button class="btn" data-tab="kupon">Opret ny kupon</button></div>'+(couponRows||'<div class="empty">Ingen gemte kuponer endnu. Byg en kupon med mindst to kampe.</div>')+'</section><section class="panel"><h2>Enkeltstående tips</h2>'+(tipRows?'<div class="scroll"><table><thead><tr><th>Kamp</th><th>Liga</th><th>Spil</th><th>Odds</th><th>Afregning</th><th>Resultat</th><th></th></tr></thead><tbody>'+tipRows+'</tbody></table></div>':'<div class="empty">Ingen enkeltstående tips registreret endnu.</div>')+'</section>';
 }
 
 
 /* Budget i kroner og oprydning af testhistorik */
 data.budgetTransactions=Array.isArray(data.budgetTransactions)?data.budgetTransactions:[];
+// Engangsoprydning: fjern de nævnte testkampe fra tiphistorik og kupondraft uden at røre kamp-/holddata.
+if(!data.historyCleanupEvertonLeedsMillwallV1){
+ const isNamedTestGame=x=>{const h=String(x.home||'').toLowerCase(),a=String(x.away||'').toLowerCase();return ((h.includes('everton')&&a.includes('leeds'))||(h.includes('leeds')&&a.includes('everton'))||h.includes('millwall')||a.includes('millwall'));};
+ data.tips=(data.tips||[]).filter(t=>!isNamedTestGame(t));
+ data.coupons=(data.coupons||[]).filter(c=>{c.legs=(c.legs||[]).filter(l=>!isNamedTestGame(l));if(!c.legs.length)return false;c.combinedOdds=c.legs.reduce((v,l)=>v*Number(l.odds||1),1);return true;});
+ data.couponDraft=(data.couponDraft||[]).filter(l=>!isNamedTestGame(l));
+ data.historyCleanupEvertonLeedsMillwallV1=true;
+ save();
+}
 function money(v){return (Number(v)||0).toLocaleString('da-DK',{style:'currency',currency:'DKK',maximumFractionDigits:2})}
 function addBudgetTransaction(type,amount,description,ref){
  if(!Number.isFinite(Number(amount))||Number(amount)<=0)return;
  if(ref&&data.budgetTransactions.some(x=>x.ref===ref))return;
  data.budgetTransactions.push({id:'budget-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),createdAt:new Date().toISOString(),type,amount:Number(amount),description,ref:ref||null});
 }
+function settleCoupon(id,status){
+ const c=(data.coupons||[]).find(x=>x.id===id);
+ if(!c||c.status!=='pending'||!['won','lost','void'].includes(status))return;
+ c.status=status;c.settledAt=new Date().toISOString();
+ (c.legs||[]).forEach(l=>{if(l.status==='pending')l.status=status;});
+ const stake=Number(c.stake)||1,odds=Number(c.combinedOdds)||(c.legs||[]).reduce((v,l)=>v*Number(l.odds||1),1);
+ if(status==='won')addBudgetTransaction('income',stake*odds,'Kupongevinst · '+(c.legs||[]).length+' kampe','coupon-win-'+c.id);
+ if(status==='void')addBudgetTransaction('income',stake,'Kupon tilbagebetalt','coupon-refund-'+c.id);
+ save();render();
+}
+function deleteTip(id){
+ if(!confirm('Slet dette tip fra historikken?'))return;
+ data.tips=(data.tips||[]).filter(t=>t.id!==id);
+ data.budgetTransactions=(data.budgetTransactions||[]).filter(x=>!['tip-stake-'+id,'tip-win-'+id,'tip-refund-'+id].includes(x.ref));
+ save();render();
+}
+function deleteCoupon(id){
+ if(!confirm('Slet denne kupon fra historikken og budgettet?'))return;
+ data.coupons=(data.coupons||[]).filter(c=>c.id!==id);
+ data.budgetTransactions=(data.budgetTransactions||[]).filter(x=>!['coupon-stake-'+id,'coupon-win-'+id,'coupon-refund-'+id].includes(x.ref));
+ save();render();
+}
 function budgetView(){
  const tx=data.budgetTransactions.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ const coupons=(data.coupons||[]).slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ const couponRows=coupons.map(c=>'<tr><td>'+new Date(c.createdAt).toLocaleDateString('da-DK')+'</td><td>Kupon · '+(c.legs||[]).length+' kampe · odds '+Number(c.combinedOdds||1).toFixed(2)+'</td><td>'+money(c.stake)+'</td><td>'+(c.status==='pending'?'<button class="btn primary" data-settle-coupon="'+esc(c.id)+'" data-coupon-result="won">Vundet</button> <button class="btn" data-settle-coupon="'+esc(c.id)+'" data-coupon-result="lost">Tabt</button>':'<b>'+(c.status==='won'?'Vundet':c.status==='lost'?'Tabt':'Void')+'</b> · '+(c.status==='won'?money((Number(c.stake)||1)*(Number(c.combinedOdds)||1)):c.status==='lost'?'−'+money(c.stake):'Tilbagebetalt') )+'</td><td><button class="btn" data-delete-coupon="'+esc(c.id)+'">Slet</button></td></tr>').join('');
  const income=tx.filter(x=>x.type==='income').reduce((n,x)=>n+Number(x.amount||0),0);
  const expense=tx.filter(x=>x.type==='expense').reduce((n,x)=>n+Number(x.amount||0),0);
  const rows=tx.map(x=>'<tr><td>'+new Date(x.createdAt).toLocaleDateString('da-DK')+'</td><td>'+esc(x.description||'Postering')+'</td><td>'+(x.type==='income'?'Indtægt':'Udgift')+'</td><td style="color:'+(x.type==='income'?'#6ee7a8':'#ff9b9b')+'">'+(x.type==='income'?'+':'−')+money(x.amount)+'</td><td><button class="btn" data-delete-budget="'+esc(x.id)+'">Fjern</button></td></tr>').join('');
- return '<section class="panel"><h2>Budget</h2><p class="small">Følg dine indsatser og gevinster i kroner. Nye tips og kuponer registrerer automatisk indsatsen som en udgift; afregnede gevinster og tilbagebetalinger registreres som indtægt.</p><div class="grid"><div class="stat"><strong>'+money(income)+'</strong><span>Indtægter</span></div><div class="stat"><strong>'+money(expense)+'</strong><span>Udgifter</span></div><div class="stat"><strong>'+money(income-expense)+'</strong><span>Saldo</span></div></div></section><section class="panel"><h2>Tilføj postering</h2><div class="grid"><div class="field"><label for="budgetType">Type</label><select id="budgetType"><option value="expense">Udgift</option><option value="income">Indtægt</option></select></div><div class="field"><label for="budgetAmount">Beløb (kr.)</label><input id="budgetAmount" type="number" min="0.01" step="0.01" placeholder="100"></div><div class="field"><label for="budgetDescription">Beskrivelse</label><input id="budgetDescription" placeholder="Fx indskud eller gevinst"></div></div><p><button class="btn primary" id="addBudgetTransaction">Tilføj postering</button></p></section><section class="panel"><h2>Posteringer</h2>'+(rows?'<div class="scroll"><table><thead><tr><th>Dato</th><th>Beskrivelse</th><th>Type</th><th>Beløb</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Ingen posteringer endnu.</div>')+'</section>';
+ return '<section class="panel"><h2>Budget</h2><p class="small">Følg dine indsatser og gevinster i kroner. Når du gemmer en kupon, vises den her, hvor du kan markere den som vundet eller tabt. Gevinsten beregnes automatisk.</p><div class="grid"><div class="stat"><strong>'+money(income)+'</strong><span>Indtægter</span></div><div class="stat"><strong>'+money(expense)+'</strong><span>Udgifter</span></div><div class="stat"><strong>'+money(income-expense)+'</strong><span>Saldo</span></div></div></section><section class="panel"><h2>Kuponer · afregning</h2>'+(couponRows?'<div class="scroll"><table><thead><tr><th>Dato</th><th>Kupon</th><th>Indsats</th><th>Afregning</th><th></th></tr></thead><tbody>'+couponRows+'</tbody></table></div>':'<div class="empty">Ingen gemte kuponer endnu.</div>')+'</section><section class="panel"><h2>Tilføj postering</h2><div class="grid"><div class="field"><label for="budgetType">Type</label><select id="budgetType"><option value="expense">Udgift</option><option value="income">Indtægt</option></select></div><div class="field"><label for="budgetAmount">Beløb (kr.)</label><input id="budgetAmount" type="number" min="0.01" step="0.01" placeholder="100"></div><div class="field"><label for="budgetDescription">Beskrivelse</label><input id="budgetDescription" placeholder="Fx indskud eller gevinst"></div></div><p><button class="btn primary" id="addBudgetTransaction">Tilføj postering</button></p></section><section class="panel"><h2>Posteringer</h2>'+(rows?'<div class="scroll"><table><thead><tr><th>Dato</th><th>Beskrivelse</th><th>Type</th><th>Beløb</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Ingen posteringer endnu.</div>')+'</section>';
 }
 function tipLedger(){return tipLedgerBase()+'<section class="panel"><h2>Ryd testhistorik</h2><p class="small">Fjerner alle gemte enkeltstående tips og kuponer fra historikken. Kampe, hold og budgetposteringer bliver bevaret.</p><button class="btn" id="clearTipHistory">Ryd tips og kuponer</button></section>'}
 $('tabs').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));render()});
@@ -792,6 +826,9 @@ $('app').addEventListener('click',e=>{
 
 if(e.target.id==='addBudgetTransaction'){const amount=Number($('budgetAmount')?.value),type=$('budgetType')?.value,desc=$('budgetDescription')?.value.trim()||'Manuel postering';if(!Number.isFinite(amount)||amount<=0){alert('Indtast et beløb større end 0 kr.');return}addBudgetTransaction(type,amount,desc);save();render();return}
 if(e.target.dataset.deleteBudget){data.budgetTransactions=data.budgetTransactions.filter(x=>x.id!==e.target.dataset.deleteBudget);save();render();return}
+if(e.target.dataset.deleteTip){deleteTip(e.target.dataset.deleteTip);return}
+if(e.target.dataset.deleteCoupon){deleteCoupon(e.target.dataset.deleteCoupon);return}
+if(e.target.dataset.settleCoupon&&e.target.dataset.couponResult){settleCoupon(e.target.dataset.settleCoupon,e.target.dataset.couponResult);return}
 if(e.target.id==='clearTipHistory'){if(confirm('Vil du slette alle gemte enkeltstående tips og kuponer?')){data.tips=[];data.coupons=[];data.couponDraft=[];save();render()}return}
 if(e.target.id==='saveSyncConfig'){configureSync();return}
 if(e.target.id==='syncLogin'){authAction('login');return}
