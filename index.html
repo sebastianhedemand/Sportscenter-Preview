@@ -350,7 +350,8 @@ function registerCurrentTip(){
  const model=currentMatchModel(home,away,type);
  const market='Over '+(type==='15'?'1,5':'2,5');
  const marketOdds=findAutomaticOdds(home,away,type);
- addBudgetTransaction('expense',1,'Indsats · '+home+' – '+away,'tip-stake-'+Date.now().toString(36));\n data.tips.push({id:'tip-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),league:league(),season:season(),sport:'football',home,away,market,odds,bookmaker:marketOdds&&Number(marketOdds.overDecimal)===odds?(marketOdds.overBook||'Bookmaker'):'Manuelt indtastet',probability:model.probability,fairOdds:model.probability>0?1/model.probability:null,ev:model.probability*odds-1,stake:1,status:'pending',modelVersion:model.modelVersion});
+ addBudgetTransaction('expense',1,'Indsats · '+home+' – '+away,'tip-stake-'+Date.now().toString(36));
+ data.tips.push({id:'tip-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),league:league(),season:season(),sport:'football',home,away,market,odds,bookmaker:marketOdds&&Number(marketOdds.overDecimal)===odds?(marketOdds.overBook||'Bookmaker'):'Manuelt indtastet',probability:model.probability,fairOdds:model.probability>0?1/model.probability:null,ev:model.probability*odds-1,stake:1,status:'pending',modelVersion:model.modelVersion});
  save();render();
 }
 function settleTip(id,status){
@@ -734,7 +735,8 @@ function saveCoupon(){
  const legs=data.couponDraft||[],stake=Number(document.getElementById('couponStake')?.value||1);
  if(legs.length<2){alert('En kupon skal indeholde mindst to kampe.');return}
  if(!Number.isFinite(stake)||stake<=0){alert('Indtast en indsats større end 0.');return}
- addBudgetTransaction('expense',stake,'Kuponindsats · '+legs.length+' kampe','coupon-stake-'+Date.now().toString(36));\n data.coupons.push({id:'coupon-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),stake,legs:legs.map(l=>({...l})),combinedOdds:legs.reduce((v,l)=>v*Number(l.odds),1),status:'pending'});
+ addBudgetTransaction('expense',stake,'Kuponindsats · '+legs.length+' kampe','coupon-stake-'+Date.now().toString(36));
+ data.coupons.push({id:'coupon-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),stake,legs:legs.map(l=>({...l})),combinedOdds:legs.reduce((v,l)=>v*Number(l.odds),1),status:'pending'});
  data.couponDraft=[];save();tab='tiphistorik';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));render();
 }
 function settleCouponLeg(id,index,status){
@@ -791,7 +793,7 @@ $('app').addEventListener('click',e=>{
 if(e.target.id==='addBudgetTransaction'){const amount=Number($('budgetAmount')?.value),type=$('budgetType')?.value,desc=$('budgetDescription')?.value.trim()||'Manuel postering';if(!Number.isFinite(amount)||amount<=0){alert('Indtast et beløb større end 0 kr.');return}addBudgetTransaction(type,amount,desc);save();render();return}
 if(e.target.dataset.deleteBudget){data.budgetTransactions=data.budgetTransactions.filter(x=>x.id!==e.target.dataset.deleteBudget);save();render();return}
 if(e.target.id==='clearTipHistory'){if(confirm('Vil du slette alle gemte enkeltstående tips og kuponer?')){data.tips=[];data.coupons=[];data.couponDraft=[];save();render()}return}
-\nif(e.target.id==='saveSyncConfig'){configureSync();return}
+if(e.target.id==='saveSyncConfig'){configureSync();return}
 if(e.target.id==='syncLogin'){authAction('login');return}
 if(e.target.id==='syncSignup'){authAction('signup');return}
 if(e.target.id==='syncNow'){syncNow();return}
